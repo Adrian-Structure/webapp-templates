@@ -31,9 +31,22 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       <main className="wrap">{children}</main>
       <footer className="wrap">
         <div className="footer">
-          <span>© 2026 Adrian Structure</span>
+          <span>© 2026 BRAND-NAME</span>
           <span className="spacer" />
-          <span>{t.footerLegal}</span>
+          <nav className="legallinks" aria-label="Rechtliches / Legal">
+            <Link href="/impressum" className={path === "/impressum" ? "active" : ""}>
+              {t.footerImpressum}
+            </Link>
+            <Link href="/datenschutz" className={path === "/datenschutz" ? "active" : ""}>
+              {t.footerDatenschutz}
+            </Link>
+            <Link href="/agb" className={path === "/agb" ? "active" : ""}>
+              {t.footerAgb}
+            </Link>
+            <Link href="/widerruf" className={path === "/widerruf" ? "active" : ""}>
+              {t.footerWiderruf}
+            </Link>
+          </nav>
         </div>
       </footer>
     </>

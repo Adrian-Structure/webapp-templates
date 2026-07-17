@@ -96,3 +96,48 @@ export async function addReview(slug: string, stars: number, body: string): Prom
   });
   return error ? error.message : null;
 }
+
+// ---------- DSGVO: Betroffenenrechte (Art. 15 Auskunft, Art. 17 Löschung) ----------
+export type MyData = { email: string; purchases: string[]; reviews: Review[] };
+
+// Auskunft: zeigt genau das, was zu diesem Konto gespeichert ist (E-Mail, Käufe, eigene Bewertungen).
+export async function myData(): Promise<MyData | null> {
+  const u = await getUser();
+  if (!u) return null;
+  const purchases = await myPurchases();
+  let reviews: Review[];
+  if (MOCK) {
+    const all: Review[] = JSON.parse(window.localStorage.getItem(LS_REV) ?? "[]");
+    reviews = all.filter((r) => r.user_email === u.email);
+  } else {
+    const { data } = await supabase()!
+      .from("reviews")
+      .select("user_email,product_slug,stars,body,created_at")
+      .eq("user_email", u.email)
+      .order("created_at", { ascending: false });
+    reviews = (data as Review[]) ?? [];
+  }
+  return { email: u.email, purchases, reviews };
+}
+
+// Löschung: Mock löscht alles im Browser. Echt-Modus löscht die eigenen Bewertungen (RLS "reviews_delete_own"
+// erlaubt das über auth.uid() = user_id) und meldet ab. Der Auth-User selbst kann vom Client aus NICHT gelöscht
+// werden (kein Service-Role-Schlüssel im Browser) — das muss der Betreiber übernehmen, daher "real" mit
+// Hinweis auf Bestätigung per E-Mail statt einer stillen Vortäuschung vollständiger Löschung.
+export async function deleteMyData(): Promise<"not-signed-in" | "mock" | "real"> {
+  const u = await getUser();
+  if (!u) return "not-signed-in";
+  if (MOCK) {
+    window.localStorage.removeItem(LS_USER);
+    window.localStorage.removeItem(LS_PURCH);
+    const all: Review[] = JSON.parse(window.localStorage.getItem(LS_REV) ?? "[]");
+    window.localStorage.setItem(LS_REV, JSON.stringify(all.filter((r) => r.user_email !== u.email)));
+    return "mock";
+  }
+  const { data: userData } = await supabase()!.auth.getUser();
+  if (userData.user) {
+    await supabase()!.from("reviews").delete().eq("user_id", userData.user.id);
+  }
+  await supabase()!.auth.signOut();
+  return "real";
+}

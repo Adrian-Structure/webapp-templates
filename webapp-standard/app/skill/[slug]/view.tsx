@@ -145,6 +145,7 @@ function ReviewBlock({ slug }: { slug: string }) {
           </div>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t.reviewPlaceholder} rows={3} maxLength={2000}
             style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", color: "var(--text)", font: "inherit", resize: "vertical" }} />
+          <p className="buy-note" style={{ margin: 0 }}>{t.reviewPrivacyNote}</p>
           {msg ? <p className="buy-note" style={{ color: "#ff8da3" }}>{msg}</p> : null}
           <button className="cta" style={{ alignSelf: "flex-start" }} disabled={!body.trim()} onClick={submit}>{t.submitReview}</button>
         </div>
